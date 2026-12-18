@@ -1,44 +1,52 @@
-# Apple Watch 照片表盘导出
+# Apple Watch 照片表盘
 
-把本地、有使用权的图片排成 Apple Watch 系统“照片”表盘可用的 PNG。保留比例、不裁掉可见图像内容，预留系统时间区。所有操作在本地完成，无联网、设备控制或后台服务。
+[返回互动表盘工具包](../README.md) · [默认画布配置](profiles/apple-watch-photo-generic.json) · [技能说明](../skills/interactive-watchface/references/apple-watch.md)
 
-这是照片简化版，不是 `.bin` 转换器，也不生成 `.watchface`。自动眨眼、心率触发变身、原 Lua 点击状态机和独立白花息屏不能由这些 PNG 携带。黑底图也是普通照片；常亮显示由设备与系统表盘控制。
+把本地静态图片等比缩放，保留可见内容，并为系统时间留白。工具在本地输出 PNG、使用说明和导出报告。
 
-## 使用
+## 导出自己的图片
 
-需要 Python 3.10+ 和 Pillow：
-
-```sh
-python3 -m pip install -r apple-watch/requirements.txt
-python3 apple-watch/export_photos.py \
-  --input ./my-art/portrait.png ./my-art/flower.png \
-  --output ./exports/apple-photos
-```
-
-从本模块目录运行时，也可以用 `python3 export_photos.py ...`。脚本按自身位置找到默认配置，不依赖启动目录。
-
-默认配置 `profiles/apple-watch-photo-generic.json` 是 **4:5、1000×1250 的通用导出画布**，不是某款 Apple Watch 的原生分辨率，也不是苹果规定的安全区。未指定机型时先用它，再在 Watch App 的实际预览中校准。
-
-调整机型、系统记录和布局：
+在仓库根目录运行，使用 Python 3.10 或更高版本。将 `portrait.png` 替换为你有权使用的图片路径。多张图片可在 `--input` 后依次列出，每次最多 24 张。
 
 ```sh
-python3 apple-watch/export_photos.py \
-  --input ./my-art/portrait.png --output ./exports/custom-size \
-  --profile apple-watch/profiles/apple-watch-photo-generic.json \
-  --width 1080 --height 1320 \
-  --top-safe-fraction 0.30 --bottom-safe-fraction 0.07 \
-  --padding-fraction 0.09 \
-  --background-top '#ECE4F3' --background-bottom '#A68EBB' \
-  --watch-model 'your actual model and size' --watchos-version 'your actual version'
+python -m pip install -r apple-watch/requirements.txt
+python apple-watch/export_photos.py --input portrait.png --output build/photos
 ```
 
-`width` / `height` 可设任意合理矩形尺寸；`top_safe_fraction`、`bottom_safe_fraction` 留出上下区；`padding_fraction` 是左右留白比例。背景支持两个 RGB 颜色的竖向渐变。`trim_transparent` 默认仅移除完全透明的外围空白，可用 `--no-trim-transparent` 保留完整图像画布。透明像素的叠合使用 alpha compositing，不会叠乘透明度造成边缘变黑。
+没有现成图片时，可先试用[首页的几何示例](../README.md#apple-watch)。输出文件默认不会被覆盖。再次导出时请换目录，或确认后加 `--overwrite`。
 
-机型和 watchOS 字段只用于记录，不会自动推断原生尺寸或改变平台能力。调整配置不等于已在该设备上验证。程序不负责抠图，原图已有的裁切也无法补回。
+## 在手表上使用
 
-## 多图层清单
+1. 将 `build/photos/` 中的 PNG 保存到配对 iPhone 的“照片”。
+2. 在 Watch App 中打开“表盘图库”，选“照片”并添加图片。
+3. 预览时间位置、缩放和圆角边缘，按需要调整后添加表盘。
 
-输入完整图片时使用 `source`；重建有透明裁边的素材时使用 `canvas` 和 `layers`，坐标以原画布为单位。文件路径相对清单文件；导出工具拒绝 URL。
+只选一张可以固定画面。多张照片由系统控制换图，无法指定严格的点击顺序。PNG 不带动画、心率触发或独立息屏画面。工具不转换小米 `.bin`，也不生成 `.watchface`。
+
+## 进阶设置
+
+<details>
+<summary>调整尺寸、留白和背景</summary>
+
+默认的 1000 × 1250 画布适合先试排。请根据实际设备预览校准时间区和可见边缘。以下参数演示如何将顶部留白调整到画布高度的 30%。
+
+```sh
+python apple-watch/export_photos.py --input portrait.png --output build/custom \
+  --width 1080 --height 1320 --top-safe-fraction 0.30 \
+  --bottom-safe-fraction 0.07 --padding-fraction 0.09 \
+  --background-top '#ECE4F3' --background-bottom '#A68EBB'
+```
+
+- `--profile` 可指定修改后的配置文件。命令行参数优先。
+- 默认只裁掉完全透明的外围空白。用 `--no-trim-transparent` 可保留整张图的原始画布。
+- `--watch-model` 和 `--watchos-version` 只记录机型与系统版本。工具不会据此推断屏幕尺寸。
+
+</details>
+
+<details>
+<summary>用 JSON 清单组合多个图层</summary>
+
+将示例保存为 `photos.json`。请按清单中的相对路径准备图片，或改为自己的本地文件。工具拒绝网络地址。
 
 ```json
 {
@@ -59,35 +67,15 @@ python3 apple-watch/export_photos.py \
 ```
 
 ```sh
-python3 apple-watch/export_photos.py \
-  --manifest ./my-project/photos.json --output ./exports/layered
+python apple-watch/export_photos.py --manifest photos.json --output build/layered
 ```
 
-每张照片还可覆盖安全区、留白、背景和透明边处理设置。所有图层必须完整处于输入画布内，否则程序报错，避免静默裁切。现有输出默认不覆盖；明确要替换时加 `--overwrite`。一次最多导出 24 张，与官方手动选图上限一致。
+整图使用 `source`，多图层使用 `canvas` 和 `layers`。坐标以原画布为准，任何图层超出边界都会报错。每张照片可以单独设置留白、背景和透明边处理。
 
-输出包含 PNG、`使用说明.txt` 以及 `export-report.json`（导出尺寸与保留区域，不记录输入绝对路径）。不会复制原图 EXIF，也不添加时间和数据。请输入没有旧表盘文字的原画：工具不会自动识别或清除源图已有的时间或数据。
+</details>
 
-## 手机上导入
+## 分享前检查
 
-1. 将 PNG 保存到已配对 iPhone 的“照片”。
-2. Watch App → 表盘图库 → 照片 → 选取照片 → 添加。
-3. 在预览中调整时间布局与缩放，尽量保留上方留白。系统自动构图和表壳圆角仍可能影响可见区域。
-4. 多图由系统处理点按／抬腕换图；若只要固定图片，就只选一张。
+导出图不复制原图 EXIF。用 `--input` 时，输出文件名会沿用原图名称，报告也会记录输出文件名和机型设置。分享前请确认文件名、图中内容和报告都适合公开。原图中的时间、文字和数据不会自动删除。请另行确认图片使用和分发权限。
 
-不要把多图误认为确定顺序的状态机；不能保证“每点一次严格在两个状态间往返”。本工具导出的白花图片不能指定为不同于亮屏图的独立 AOD。
-
-官方依据（2026-10-20 核验）：[在 Apple Watch 上自定义“照片”表盘](https://support.apple.com/zh-cn/guide/watch/apd501eb33b3/watchos)介绍最多 24 张手选照片与抬腕／点按换图；[Apple 表盘共享](https://developer.apple.com/documentation/clockkit/sharing-an-apple-watch-face)介绍系统表盘配置的 `.watchface` 共享，不能把任意图片或程序改扩展名冒充该格式。具体界面随系统版本变化。
-
-## 原创示例与测试
-
-公开目录不携带动漫图片、用户图片或本机路径。以下示例是代码绘制的原创几何图形：
-
-```sh
-python3 apple-watch/examples/make_example.py
-python3 apple-watch/export_photos.py \
-  --manifest apple-watch/examples/generated/photos.json \
-  --output ./exports/example-photos
-python3 -m unittest discover -s apple-watch/tests -v
-```
-
-测试覆盖边缘完整保留、尺寸和时钟留白、透明叠合、图层越界拒绝、配置覆盖与报告不泄漏本机路径。代码许可不授予任何导入图像的版权；发布自己的导出成果前，应有相应使用与分发权。
+参考 Apple 的[“照片”表盘说明](https://support.apple.com/zh-cn/guide/watch/apd501eb33b3/watchos)和[表盘共享文档](https://developer.apple.com/documentation/clockkit/sharing-an-apple-watch-face)。菜单和取景效果可能随系统版本变化。

@@ -1,122 +1,88 @@
-# 互动表盘工具包 · Watchface Toolkit Demo
+# 互动表盘工具包
 
-把有使用权的图片制作成可维护的手环表盘，或适配成 Apple Watch 照片表盘。包含可安装的 AI Skill、设备配置、原创几何示例、导出脚本和独立校验。
+用自带的几何图案试做表盘，再换成你有权使用的图片。按设备选择输出。
 
-仓库包含通用代码和原创几何示例。请自行准备有权使用的素材和兼容的打包器，个人图片与设备资料请保存在仓库外。
-
-## 支持到什么程度
-
-| 目标 | 已实现 | 使用边界 |
+| 设备 | 输出与能力 | 使用指南 |
 | --- | --- | --- |
-| 小米手环 9 Pro / n67 | Lua 模板、自动表情、点击切换、心率阈值触发、静态 AOD、工程生成与独立包检查 | 336×480；需要单独准备兼容的外部打包器。主机测试通过不等于所有固件实机通过。 |
-| Apple Watch / iPhone | 通用照片导出，按画布尺寸、留白、背景、型号和 watchOS 记录配置 | 输出 PNG。系统“照片”表盘负责时间和换图；图片不能携带自动眨眼、心率变身或独立 AOD。 |
-| 其他型号 | 能力核验与适配流程、可复用素材组织 | 尚未实现对应原生导出器。修改型号字段或文件扩展名不会自动获得兼容性。 |
+| 小米手环 9 Pro（n67） | 336 × 480 的 Lua 互动工程，支持轻点切换、眨眼、心率触发和静态息屏显示。生成 `.bin` 另需兼容的打包器。 | [工程模板](templates/xiaomi-n67/) · [打包与验证](skills/interactive-watchface/references/xiaomi-n67.md) |
+| Apple Watch | 为系统时间留白的 PNG。系统“照片”表盘负责换图，图片不含动画、心率交互或独立息屏画面。 | [照片导出与导入](apple-watch/README.md) |
 
-Apple Watch 的详细操作和限制见 [照片表盘适配](apple-watch/README.md)。本项目不会伪造 `.watchface` 文件，也不会把网页预览或普通手表 App 当成系统表盘。
+[使用 AI 技能](skills/interactive-watchface/SKILL.md) · [其他设备适配](skills/interactive-watchface/references/device-adaptation.md) · [第三方许可](docs/THIRD_PARTY.md)
 
-## 安装 Skill
+## 试做一个表盘
 
-先下载或克隆**完整仓库**，保留在固定位置。把
-[`skills/interactive-watchface`](skills/interactive-watchface)
-复制到你的 AI 工具支持的技能目录。Codex 通常使用 `~/.codex/skills/`；其他工具按其技能安装说明操作。
-
-在本仓库的 **Code** 菜单选择 **Download ZIP**，解压后保留完整目录。
-
-技能会寻找完整仓库。若技能复制后不在仓库内，可在任务中直接给出仓库位置，或设置 `WATCHFACE_KIT_ROOT`。只读定位检查：
+从 **Code → Download ZIP** 下载并解压完整仓库。在仓库根目录打开终端，使用 Python 3.10 或更高版本，建议先激活虚拟环境。
 
 ```sh
-python3 skills/interactive-watchface/scripts/locate_kit.py --root .
-```
-
-可以这样发起任务：
-
-> 使用 $interactive-watchface。完整仓库在我指定的目录。把这些有使用权的图片做成小米手环 9 Pro 的互动表盘：轻点换图、自然眨眼、心率大于 120 切换形态，息屏只留白花和时间。先检查设备能力和预览，再生成包。
-
-> 使用 $interactive-watchface。制作 Apple Watch 通用照片版，顶部留出系统时间位置。后续按具体型号、屏幕尺寸和 watchOS 调整配置。不要把静态换图当成心率变身。
-
-## 快速体验
-
-需要 Python 3.10+ 和 Pillow。建议使用虚拟环境：
-
-```sh
-python3 -m venv .venv
-# macOS / Linux
-. .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
 
-### Apple Watch 照片
+### 小米手环
 
 ```sh
-python apple-watch/export_photos.py \
-  --input ./my-art/portrait.png ./my-art/flower.png \
-  --output ./build/apple-photos
+python scripts/create_project.py --output build/demo
+python scripts/validate_project.py --project build/demo
 ```
 
-把导出的 PNG 保存到配对 iPhone 的“照片”，然后打开 Watch App → 表盘图库 → 照片 → 选择图片 → 添加。默认 1000×1250 是通用制作画布，不是某款 Apple Watch 的原生分辨率；仍需在 Watch App 预览里确认取景和时间位置。
+打开 `build/demo/images/preview.png` 查看静态预览。工程保存在 `build/demo/`，再次生成时请选择新目录。
 
-```sh
-python apple-watch/export_photos.py \
-  --input ./my-art/portrait.png --output ./build/apple-custom \
-  --width 1080 --height 1320 --top-safe-fraction 0.30 \
-  --watch-model "实际机型和尺寸" --watchos-version "实际版本"
-```
-
-没有自己的图片也可以试用原创几何示例：
+### Apple Watch
 
 ```sh
 python apple-watch/examples/make_example.py
-python apple-watch/export_photos.py \
-  --manifest apple-watch/examples/generated/photos.json \
-  --output ./build/apple-example
+python apple-watch/export_photos.py --manifest apple-watch/examples/generated/photos.json --output build/apple
 ```
 
-### 小米 n67 互动工程
+把 `build/apple/` 中的 PNG 存入配对 iPhone 的“照片”，在 Watch App 的“表盘图库”中选择“照片”，预览时间位置后添加。
+
+## 进一步使用
+
+<details>
+<summary>安装 AI 技能并定位工具包</summary>
+
+将 [interactive-watchface 文件夹](skills/interactive-watchface/) 复制到 AI 工具的技能目录，保留完整仓库。调用 `$interactive-watchface` 时提供仓库位置，或将 `WATCHFACE_KIT_ROOT` 设为仓库根目录。可在仓库根目录运行只读检查。
 
 ```sh
-python scripts/create_project.py \
-  --output ./build/demo --name "Interactive Bloom" \
-  --id 100000002 --threshold 120
-python scripts/validate_project.py --project ./build/demo
+python skills/interactive-watchface/scripts/locate_kit.py --root .
 ```
 
-生成器自带原创几何人物、表情、变换帧和花形图案，可自由替换。默认读取 [`profiles/xiaomi-band-9-pro.json`](profiles/xiaomi-band-9-pro.json)。不传 `--id` 时生成新的九位 ID；同一成品更新时应继续使用原 ID。
+> 使用 $interactive-watchface，为小米手环 9 Pro 做一个轻点换图的表盘。息屏时只保留花朵和时间，先给我看预览。
 
-后续制作请同时维护 `asset-geometry.json` 与 `main.lua` 的坐标。保留 PNG 透明通道，完整对齐人物手臂、头部和动作轨迹。外部素材不应带旧表盘时间或数据。
+</details>
 
-**打包器是额外依赖。** 仓库不分发未经许可的 Mi8WfBinTool 源码、二进制或 JDK。准备好兼容的本地工具后，显式提供其可执行包装脚本：
+<details>
+<summary>替换小米素材并打包</summary>
+
+- 生成器读取[设备配置](profiles/xiaomi-band-9-pro.json)。可用 `--threshold` 调整触发阈值。首次生成时自动分配九位 ID，更新已有表盘时用 `--id` 沿用原 ID。
+- 替换图片时保留 PNG 透明通道，核对 `asset-geometry.json` 与 `images/_lua/watchface/main.lua` 中的坐标。
+- 仓库不附带编译器。准备有权使用的可执行打包器，将下方的 `./wf-tool` 换成它的路径。打包器需接受 `pack PROJECT OUTPUT n67`，支持原生息屏标志 `headerFlags=4` 和时钟数字左对齐 `align=1`。
 
 ```sh
-python scripts/pack_xiaomi.py \
-  --project ./build/demo \
-  --output ./build/interactive-bloom.bin \
-  --packer /absolute/path/to/wf-tool
+python scripts/pack_xiaomi.py --project build/demo --output build/demo.bin --packer ./wf-tool
 ```
 
-包装脚本接收 `pack PROJECT OUTPUT n67` 参数。它需要支持 Lua 资源、正确的 AOD 标志和原生数字对齐。独立检查通过后才交付输出，避免把不含有效 AOD 的包误报成成功。安装使用你设备上已验证可用的工具，项目不执行蓝牙写入或固件操作。
+脚本先检查工程，再校验输出包。安装需另用适配该设备的工具，本项目不执行蓝牙写入或固件操作。
 
-## 型号与系统适配
+</details>
 
-- **Apple 照片版**：复制 `apple-watch/profiles/apple-watch-photo-generic.json` 调整尺寸、留白和背景。型号与系统版本用于记录；它们不改变系统提供的表盘能力。
-- **n67**：现有布局和原生格式限定为 336×480。心率阈值可以修改，其他分辨率应新增布局和设备适配器并测试。
-- **新平台**：先核实系统是否允许第三方原生表盘、支持什么安装格式、动画、交互、数据源和 AOD，再决定实现范围。参见 [设备适配参考](skills/interactive-watchface/references/device-adaptation.md)。
-
-## 验证
+<details>
+<summary>运行本地测试</summary>
 
 ```sh
 python -m unittest discover -s tests -v
 python -m unittest discover -s apple-watch/tests -v
-# Lua 5.4；在已生成 build/demo 后运行
+```
+
+已生成小米示例工程并安装 Lua 5.4 后，可检查点击、心率阈值、休眠唤醒和资源释放。
+
+```sh
 lua tests/lua/test_runtime.lua build/demo/images/_lua/watchface/main.lua
 ```
 
-Lua 主机测试覆盖心率 120/121 边界、未知数据、点击状态、睡眠/唤醒和资源销毁等 13 个场景、871 个断言。它们执行真实 Lua 逻辑与独立替身，不模拟固件、传感器、蓝牙或实际屏幕。
+实际显示、传感器响应、耗电和固件兼容性仍需在目标设备上验证。其他设备目前仅提供适配指南。
 
-AOD 使用 `headerFlags=4`；小时、分钟原生数字元素左对齐使用 `align=1`。打包器与解包器可能共享同一错误，所以不能只凭往返相同证明兼容。检查代码会核对实际字节和图片数据。
+</details>
 
 ## 许可
 
-本项目自写代码、技能说明和代码生成的原创几何示例采用 [MIT](LICENSE)。使用者导入的图片不随代码获得授权。外部工具与参考资料各自适用其原有许可，见 [第三方说明](docs/THIRD_PARTY.md)。
-
-项目不隶属于 Apple、小米或 Google。请在实际设备上验证显示、数据更新、耗电和安装行为后，再声明某个机型/固件已兼容。
+原创代码、技能说明和几何示例采用 [MIT 许可](LICENSE)。外部工具和导入素材各有授权要求。请将个人图片和成品包保存在仓库外。项目与 Apple、小米及 Google 无隶属关系。
